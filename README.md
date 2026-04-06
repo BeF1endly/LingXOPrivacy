@@ -1,0 +1,2 @@
+# LingXOPrivacy
+Privacy Policy
