@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LING XO</title>
+<!--
+  Landing page for the QR codes printed on language-centre cards.
+
+  The system camera can only act on a URL, so the cards encode a link here
+  rather than the bare code, and this page hands off to the app.
+
+  The hand-off is a BUTTON, not an automatic redirect. iOS Safari blocks
+  navigation to a custom scheme that isn't triggered by a user gesture, so an
+  on-load redirect silently does nothing and the visitor is left staring at the
+  App Store link with the app already installed. A tap is a gesture, so it works.
+
+  Host it either way — the code is read from whichever form is present:
+    /r/123456789012      path style   (on GitHub Pages, save this as 404.html)
+    /r.html?c=1234...    query style  (works on any static host)
+
+  Keep REDEEM_URL_BASE in src/constants/centerCodes.ts and scripts/lib/codes.js
+  pointing at whichever URL you settle on — printed cards cannot be changed.
+-->
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 16px; padding: 32px; text-align: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #0F0F14; color: #F4F4F6;
+  }
+  h1 { font-size: 20px; margin: 0; letter-spacing: 3px; font-weight: 600; }
+  p  { font-size: 15px; line-height: 1.5; margin: 0; color: #9B9BA6; max-width: 320px; }
+  .code {
+    font-size: 27px; font-weight: 600; letter-spacing: 2px;
+    padding: 16px 24px; border-radius: 14px;
+    background: #1A1A24; border: 1px solid #2A2A38;
+  }
+  .btn {
+    display: block; width: 100%; max-width: 320px;
+    padding: 17px 28px; border: 0; border-radius: 15px;
+    background: #6C5CE7; color: #fff;
+    font-size: 17px; font-weight: 600; font-family: inherit;
+    text-decoration: none; cursor: pointer;
+  }
+  .secondary { font-size: 14px; color: #6C5CE7; text-decoration: none; padding: 8px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+  <h1>LING XO</h1>
+  <div class="code" id="code"></div>
+  <p id="hint"></p>
+  <button class="btn hidden" id="open"></button>
+  <a class="secondary" id="store" href="https://apps.apple.com/app/id6761459861"></a>
+
+<script>
+(function () {
+  // Regex literals rather than new RegExp(string): building these from strings
+  // needs doubled backslashes, which is an easy way to silently match a literal
+  // "\d" and never find a code at all.
+  var fromPath  = location.pathname.match(/\/r\/(\d{12})/);
+  var fromQuery = location.search.match(/[?&](?:c|code)=(\d{12})/);
+  var code = (fromPath && fromPath[1]) || (fromQuery && fromQuery[1]) || null;
+
+  var ru = /^ru\b/i.test(navigator.language || '');
+  var t = ru ? {
+    open:    'Открыть в приложении',
+    store:   'Нет приложения? Установить',
+    ready:   'Нажми, чтобы активировать промокод.',
+    noApp:   'Если приложение не открылось — установи его и введи этот код на экране промокода.',
+    noCode:  'В ссылке нет кода. Открой приложение и введи код с карточки вручную.'
+  } : {
+    open:    'Open in the app',
+    store:   'No app yet? Install it',
+    ready:   'Tap to activate your promo code.',
+    noApp:   'If the app didn’t open, install it and enter this code on the promo code screen.',
+    noCode:  'This link has no code in it. Open the app and type the code from your card instead.'
+  };
+
+  var codeEl  = document.getElementById('code');
+  var hintEl  = document.getElementById('hint');
+  var openBtn = document.getElementById('open');
+  var storeEl = document.getElementById('store');
+
+  storeEl.textContent = t.store;
+  openBtn.textContent = t.open;
+
+  if (!code) {
+    codeEl.classList.add('hidden');
+    hintEl.textContent = t.noCode;
+    return;
+  }
+
+  codeEl.textContent = code.replace(/(\d{4})(?=\d)/g, '$1-');
+  hintEl.textContent = t.ready;
+  openBtn.classList.remove('hidden');
+
+  openBtn.addEventListener('click', function () {
+    window.location.href = 'lingxo://r/' + code;
+    // If the app is missing, nothing happens above and this line is all the
+    // visitor gets — hence the App Store link staying on screen.
+    setTimeout(function () { hintEl.textContent = t.noApp; }, 1500);
+  });
+})();
+</script>
+</body>
+</html>
